@@ -10,7 +10,7 @@ AML/fraud monitoring platform. Architecture, versions, and workflow are locked i
 - `docs/` — Architecture and runbooks
 
 ## Git branches
-
+**************
 | Branch | Purpose |
 |--------|---------|
 | `main` | Production-ready |
