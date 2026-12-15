@@ -1,5 +1,3 @@
-# FinGuard AI — locked infra versions (PostgreSQL 16, Redis 7)
-# Usage: docker compose up -d
 
 services:
   postgres:
@@ -7,10 +5,8 @@ services:
     container_name: finguard-postgres
     environment:
       POSTGRES_USER: finguard
-      POSTGRES_PASSWORD: finguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-finguard}
       POSTGRES_DB: finguard
-    ports:
-      - "5432:5432"
     volumes:
       - finguard_pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,8 +18,6 @@ services:
   redis:
     image: redis:7-alpine
     container_name: finguard-redis
-    ports:
-      - "6379:6379"
     volumes:
       - finguard_redis_data:/data
     healthcheck:
@@ -31,6 +25,34 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+
+  backend:
+    build: ../backend
+    container_name: finguard-backend
+    environment:
+      APP_ENV: production
+      DEBUG: "false"
+      DATABASE_URL: postgresql+asyncpg://finguard:${POSTGRES_PASSWORD:-finguard}@postgres:5432/finguard
+      DATABASE_URL_SYNC: postgresql+psycopg2://finguard:${POSTGRES_PASSWORD:-finguard}@postgres:5432/finguard
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in the environment}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    expose:
+      - "8000"
+
+  frontend:
+    build: ../frontend
+    container_name: finguard-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
 
 volumes:
   finguard_pg_data:
